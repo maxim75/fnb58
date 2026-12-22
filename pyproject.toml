@@ -7,7 +7,7 @@ requires-python = ">=3.10"
 license = { text = "MIT" }
 keywords = ["fnb58", "fnirsi", "usb", "power-meter", "bluetooth", "ble", "bleak"]
 dependencies = [
-    "bleak>=0.21",
+    "bleak>=3.1.0",
 ]
 
 [project.scripts]
@@ -18,7 +18,7 @@ Homepage = "https://github.com/baryluk/fnirsi-usb-power-data-logger"
 
 [dependency-groups]
 dev = [
-    "pytest>=8",
+    "pytest>=9.2.0",
 ]
 
 [build-system]
