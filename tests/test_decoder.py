@@ -93,6 +93,7 @@ def test_csv_sink_writes_header_and_rows(tmp_path):
     sink.flush_file()
     sink.close()
 
-    rows = list(csv.DictReader(open(path)))
+    with open(path, newline="") as f:
+        rows = list(csv.DictReader(f))
     assert list(rows[0].keys()) == CSV_FIELDS
     assert rows[0]["device"] == "DEV-A"

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Read voltage / current / power / D+ / D- / temperature / energy from a
 FNIRSI FNB58 USB power meter over Bluetooth Low Energy.
@@ -30,6 +29,7 @@ Requires:  pip install bleak
 
 import argparse
 import asyncio
+import contextlib
 import csv
 import struct
 import sys
@@ -163,11 +163,9 @@ async def _start_streaming(client: BleakClient):
 async def _stop_streaming(client: BleakClient):
     """Best-effort teardown: tell the meter to stop and drop the subscription.
     Swallows errors because the link is often already gone at shutdown."""
-    try:
+    with contextlib.suppress(Exception):
         await client.write_gatt_char(WRITE_UUID, CMD_STOP_STREAM, response=True)
         await client.stop_notify(NOTIFY_UUID)
-    except Exception:
-        pass
 
 
 # ---------------------------------------------------------------------------
@@ -235,7 +233,7 @@ class CsvSink:
 
     def __init__(self, path):
         self.path = path
-        self._file = open(path, "w", newline="")
+        self._file = open(path, "w", newline="")  # noqa: SIM115 -- closed in close()
         self._writer = csv.DictWriter(self._file, fieldnames=CSV_FIELDS)
         self._writer.writeheader()
         self._file.flush()
@@ -313,7 +311,7 @@ async def log_device(dev, dev_id, sink=None, quiet=False, tag=False):
         async with BleakClient(dev) as client:
             print(f"Connected to {dev_id} [{dev.address}]", file=sys.stderr)
             await stream(client, dev_id, writer=sink, quiet=quiet, tag=tag)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- isolate any failure to this meter
         print(f"[{dev_id}] error: {e}", file=sys.stderr)
 
 
@@ -328,10 +326,8 @@ async def discover(client: BleakClient):
         print(f"[service] {service.uuid}  {service.description}")
         for ch in service.characteristics:
             print(f"    [char] {ch.uuid}  props={','.join(ch.properties)}")
-    try:
+    with contextlib.suppress(Exception):
         print(f"Negotiated MTU: {client.mtu_size} bytes")
-    except Exception:
-        pass
 
     def on_notify(_handle, data: bytearray):
         print("RX", data.hex())
